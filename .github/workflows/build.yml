@@ -1,0 +1,123 @@
+name: build-windows-release
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - 'v*'
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      require_signing:
+        description: 'Fail build if Windows Authenticode signing is unavailable'
+        required: false
+        default: 'false'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-win-x64:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Cache verified engine downloads
+        uses: actions/cache@v4
+        with:
+          path: .download
+          key: engine-v2-${{ hashFiles('scripts/fetch-engine.ps1', 'backend/requirements.lock') }}
+
+      - name: Build verified engine (Python 3.11.9, locked wheels, FFmpeg 7.1, YuNet, OFL fonts)
+        shell: pwsh
+        run: ./scripts/fetch-engine.ps1
+
+      - name: Verify production backend sync & zero test leakage
+        shell: pwsh
+        run: ./scripts/sync-backend.ps1 -VerifyOnly
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Run JavaScript unit tests and syntax checks
+        shell: pwsh
+        run: |
+          node --check electron/security.js
+          node --check electron/main.js
+          node --check electron/preload.js
+          node --check ui/app.js
+          node --check ui/batch.js
+          node --check ui/expansion.js
+          node --check ui/exports.js
+          node --check ui/editor_history.js
+          node --test scripts/test_editor_history.js scripts/test_timeline_player.js scripts/test_electron_security.js
+
+      - name: Run full Python regression & security test suite
+        shell: pwsh
+        run: |
+          $env:KLIPKU_ENGINE = "$PWD\engine"
+          $env:KLIPKU_OUTPUT = "$PWD\selftest-out"
+          python -m pip install --quiet pytest httpx fastapi uvicorn pydantic
+          python -m pytest -q scripts/test_phase1_migration.py scripts/test_phase2_analysis.py scripts/test_phase3_batch.py scripts/test_phase4_runtime.py scripts/test_phase6_workflow.py scripts/test_phase7_intelligence_editing.py scripts/test_phase8_automation.py scripts/test_phase9_release.py scripts/test_transcription_subtitle_overhaul.py scripts/test_feature_expansion.py scripts/test_chroma_key.py scripts/test_frame_studio_nightcrow.py scripts/test_smart_clipping_pipeline.py
+
+      - name: Validate tag matches package.json version (on v* tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $tagVer = "${{ github.ref_name }}".TrimStart('v')
+          $pkgVer = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($tagVer -ne $pkgVer) {
+            throw "Git tag version ($tagVer) does not match package.json version ($pkgVer)."
+          }
+
+      - name: Build Windows x64 NSIS installer
+        shell: pwsh
+        env:
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+          CSC_IDENTITY_AUTO_DISCOVERY: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.require_signing == 'true') && 'true' || 'false' }}
+        run: npm run dist
+
+      - name: Generate deterministic release manifest & SHA256SUMS
+        shell: pwsh
+        run: python scripts/generate-release-manifest.py
+
+      - name: Verify release artifacts, licenses & signing gate
+        shell: pwsh
+        env:
+          KLIPKU_REQUIRE_SIGNING: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.require_signing == 'true') && '1' || '0' }}
+        run: ./scripts/verify-release-artifacts.ps1
+
+      - name: Upload Windows x64 build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: deathclips-win-x64-artifacts
+          path: |
+            dist/DEATH-Clips-Setup-*.exe
+            dist/SHA256SUMS.txt
+            dist/release-manifest.json
+            THIRD_PARTY_NOTICES.md
+          retention-days: 14
+
+      - name: Create Draft GitHub Release (tag v* only, human publish required)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $exe = (Get-ChildItem dist\DEATH-Clips-Setup-*.exe | Select-Object -First 1).FullName
+          $sum = (Resolve-Path dist\SHA256SUMS.txt).Path
+          $man = (Resolve-Path dist\release-manifest.json).Path
+          $not = (Resolve-Path THIRD_PARTY_NOTICES.md).Path
+          gh release create $tag "$exe" "$sum" "$man" "$not" --draft --title "DEATH Clips $tag (Draft)" --generate-notes
+          if ($LASTEXITCODE -ne 0) { throw "Failed to create draft GitHub Release $tag" }

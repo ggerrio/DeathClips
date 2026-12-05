@@ -1,0 +1,108 @@
+{
+  "name": "deathclips",
+  "productName": "DEATH Clips",
+  "version": "2.3.1",
+  "author": "DEATH Clips Contributors",
+  "description": "DEATH Clips — Local Video Clipping Studio (100% offline multimodal analysis, review & FFmpeg clipping)",
+  "main": "electron/main.js",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "sync:backend": "powershell -ExecutionPolicy Bypass -File scripts/sync-backend.ps1",
+    "predist": "npm run sync:backend",
+    "predist:unsigned": "npm run sync:backend",
+    "predist:dir": "npm run sync:backend",
+    "dist": "electron-builder --win nsis --x64 --publish never",
+    "dist:unsigned": "electron-builder --win nsis --x64 --publish never -c.win.signAndEditExecutable=false",
+    "dist:dir": "electron-builder --win dir --x64 --publish never",
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:mac:arm64": "electron-builder --mac --arm64 --publish never",
+    "dist:mac:x64": "electron-builder --mac --x64 --publish never",
+    "engine:win": "powershell -ExecutionPolicy Bypass -File scripts/fetch-engine.ps1",
+    "engine:mac": "bash scripts/fetch-engine.sh",
+    "release:manifest": "python scripts/generate-release-manifest.py",
+    "release:verify": "powershell -ExecutionPolicy Bypass -File scripts/verify-release-artifacts.ps1"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.deathclips.app",
+    "productName": "DEATH Clips",
+    "copyright": "Copyright (c) 2026 DEATH Clips Contributors",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**",
+      "ui/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "engine",
+        "to": "engine",
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!**/test_*.py",
+          "!**/*_test.py"
+        ]
+      },
+      {
+        "from": "assets",
+        "to": "engine/assets",
+        "filter": [
+          "processed/transparent/**/*",
+          "originals/uploaded/**/*",
+          "metadata/inventory.json",
+          "!previews/**/*"
+        ]
+      }
+    ],
+    "asar": true,
+    "win": {
+      "signAndEditExecutable": true,
+      "signtoolOptions": {
+        "rfc3161TimeStampServer": "http://timestamp.digicert.com"
+      },
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "DEATH-Clips-Setup-${version}-win-x64.${ext}",
+      "icon": "build/icon.ico"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "artifactName": "DEATH-Clips-${version}-mac-${arch}.${ext}",
+      "icon": "build/icon.icns",
+      "category": "public.app-category.video",
+      "identity": null
+    },
+    "dmg": {
+      "title": "DEATH Clips ${version}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true
+    }
+  },
+  "allowScripts": {
+    "electron@33.2.1": true
+  }
+}

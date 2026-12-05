@@ -1,0 +1,11 @@
+services:
+  deathclips:
+    build: .
+    init: true
+    ports:
+      - "127.0.0.1:${DEATHCLIPS_PORT:-8765}:8765"
+    volumes:
+      - deathclips-data:/data
+
+volumes:
+  deathclips-data:

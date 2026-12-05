@@ -1,0 +1,42 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+.release-archive/
+engine/
+.download/
+selftest-out/
+klipku-offline/
+
+# Development & generated previews / test outputs
+assets/previews/
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.log
+*.tmp
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+.DS_Store
+Thumbs.db
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+
+# Code signing certificates, private keys, and local credentials
+*.pfx
+*.p12
+*.key
+*.pem
+*.cer
+*.p7b
+*.spc
+*.jks
+*.keystore
+signing-secrets/

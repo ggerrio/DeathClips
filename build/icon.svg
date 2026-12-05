@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="DEATH Clips">
+  <rect width="512" height="512" fill="#090909"/>
+  <rect x="14" y="14" width="484" height="484" fill="none" stroke="#2A2826" stroke-width="4"/>
+  <!-- Editorial wordmark matching approved DEATH Clips identity (Obsidian / Bone / Deep Blood Red) -->
+  <text x="256" y="256" text-anchor="middle" fill="#E8E3D8" font-family="Georgia, 'Times New Roman', serif" font-size="112" font-weight="700" letter-spacing="4">DEATH</text>
+  <text x="348" y="330" text-anchor="middle" fill="#E8E3D8" font-family="Georgia, 'Times New Roman', serif" font-size="68" font-weight="400" letter-spacing="2">Clips</text>
+  <circle cx="337" cy="283" r="6" fill="#8F2028"/>
+  <rect x="208" y="454" width="96" height="6" fill="#8F2028"/>
+</svg>

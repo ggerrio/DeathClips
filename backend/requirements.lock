@@ -1,0 +1,45 @@
+# DEATH Clips Engine Python Dependency Lockfile (Python 3.11.9, Windows x64)
+# Generated from the verified Phase 8 engine environment (`engine/python/python.exe`).
+# Direct dependencies are maintained in `backend/requirements.txt`.
+#
+# Regeneration procedure (Windows x64, Python 3.11.9):
+#   1. Update direct constraints in `backend/requirements.txt`.
+#   2. Install into a clean Python 3.11.9 environment using `--only-binary=:all:`.
+#   3. Run full backend test suite (`pytest scripts/test_phase1..9*.py`).
+#   4. Export exact pins: `python -m pip freeze --all` (excluding pip/setuptools/wheel).
+#
+annotated-types==0.8.0
+anyio==4.16.0
+av==18.1.1
+certifi==2026.11.20
+click==8.5.1
+colorama==0.4.6
+ctranslate2==4.9.1
+fastapi==0.115.6
+faster-whisper==1.2.1
+filelock==4.3.2
+flatbuffers==25.12.19
+fsspec==2026.9.0
+h11==0.16.0
+hf-xet==1.8.0
+httpcore==1.0.9
+httpcore2==2.17.0
+httpx==0.28.1
+httpx2==2.17.0
+huggingface_hub==2.5.0
+idna==3.20
+numpy==2.1.3
+onnxruntime==1.32.0
+opencv-python-headless==4.10.0.84
+packaging==26.4
+protobuf==7.36.2
+pydantic==2.14.4
+pydantic_core==2.50.5
+PyYAML==6.0.4
+starlette==0.41.3
+tokenizers==0.23.3
+tqdm==4.70.1
+truststore==0.10.5
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+uvicorn==0.34.0
